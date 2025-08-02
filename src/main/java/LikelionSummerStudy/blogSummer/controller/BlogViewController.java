@@ -1,4 +1,4 @@
- package LikelionSummerStudy.blogSummer.controller;
+package LikelionSummerStudy.blogSummer.controller;
 
 import LikelionSummerStudy.blogSummer.domain.Article;
 import LikelionSummerStudy.blogSummer.dto.response.ArticleListViewResponse;
@@ -26,28 +26,28 @@ public class BlogViewController {
                 .map(ArticleListViewResponse::new)
                 .toList();
         model.addAttribute("articles", articles);
-
         return "articleList";
     }
+
 
     @GetMapping("/articles/{id}")
     public String getArticle(@PathVariable Long id, Model model) {
         Article article = blogService.findById(id);
         model.addAttribute("article", new ArticleViewResponse(article));
-
         return "article";
     }
-
 
     @GetMapping("/new-article")
     public String newArticle(@RequestParam(required = false) Long id, Model model) {
         if (id == null) {
-            model.addAttribute("article", new ArticleViewResponse());
+            // 기본 빈 응답 객체 수동 생성 (이미지 목록 포함)
+            model.addAttribute("article", new ArticleViewResponse(
+                    null, "", "", null, "", List.of()
+            ));
         } else {
             Article article = blogService.findById(id);
             model.addAttribute("article", new ArticleViewResponse(article));
         }
-
         return "newArticle";
     }
 }

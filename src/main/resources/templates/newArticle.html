@@ -2,33 +2,70 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>블로그 글</title>
+    <title>글 작성</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
 </head>
 <body>
-<div class="p-5 mb-5 text-center</> bg-light">
+
+<div class="p-5 mb-5 text-center bg-light">
     <h1 class="mb-3">My Blog</h1>
-    <h4 class="mb-3">블로그에 오신 것을 환영합니다.</h4>
+    <h4 class="mb-3">글 작성하기</h4>
 </div>
 
 <div class="container mt-5">
     <div class="row">
         <div class="col-lg-8">
-            <article>
-                <input type="hidden" id="article-id" th:value="${article.id}">
+            <!-- ✅ form 태그로 감싸기 (multipart/form-data 설정) -->
+            <form id="create-form" enctype="multipart/form-data" method="post">
+                <div class="form-group">
+                    <label for="title">제목</label>
+                    <input type="text" class="form-control" id="title" name="title" placeholder="제목 입력">
+                </div>
 
-                <header class="mb-4">
-                    <input type="text" class="form-control" placeholder="제목" id="title" th:value="${article.title}">
-                </header>
-                <section class="mb-5">
-                    <textarea class="form-control h-25" rows="10" placeholder="내용" id="content" th:text="${article.content}"></textarea>
-                </section>
-                <button th:if="${article.id} != null" type="button" id="modify-btn" class="btn btn-primary btn-sm">수정</button>
-                <button th:if="${article.id} == null" type="button" id="create-btn" class="btn btn-primary btn-sm">등록</button>
-            </article>
+                <div class="form-group">
+                    <label for="content">내용</label>
+                    <textarea class="form-control" id="content" name="content" rows="10" placeholder="내용 입력"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="imageFiles">이미지 첨부 (최대 3장)</label>
+                    <input type="file" class="form-control-file" id="imageFiles" name="imageFiles" multiple accept="image/*">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm">등록</button>
+            </form>
         </div>
     </div>
 </div>
 
-<script src="/js/article.js"></script>
+<!-- JS: 이미지 포함한 FormData 전송 -->
+<script>
+    const form = document.getElementById('create-form');
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault(); // 기본 제출 막기
+
+            const formData = new FormData(form);
+
+            fetch('/api/articles', {
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + localStorage.getItem('access_token'),
+                    // Content-Type은 생략 (FormData가 자동으로 설정함)
+                },
+                body: formData
+            }).then(response => {
+                if (response.ok) {
+                    alert('글 등록이 완료되었습니다.');
+                    location.replace('/articles');
+                } else {
+                    alert('글 등록 실패');
+                }
+            });
+        });
+    }
+</script>
+
 </body>
+</html>
+

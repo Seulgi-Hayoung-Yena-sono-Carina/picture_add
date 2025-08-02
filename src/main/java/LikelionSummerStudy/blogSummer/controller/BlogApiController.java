@@ -8,11 +8,14 @@ import LikelionSummerStudy.blogSummer.service.BlogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
 import java.util.List;
+
 @Slf4j
 @RequiredArgsConstructor
 @RestController
@@ -21,63 +24,87 @@ public class BlogApiController {
 
     private final BlogService blogService;
 
-
     /**
-     * Principal: Spring Security에서 현재 로그인한 사용자 정보를 담고 있는 객체
-     * 로그인한 사용자의 기본 정보(보통 username 또는 user ID)만 포함
-     * 민감한 정보인 **password**나 추가적인 nickname 같은 비인증 정보는 포함 X
-     * */
+     * 게시글 작성 - 이미지 포함 (multipart/form-data)
+     */
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> addArticle(@ModelAttribute AddArticleRequest request,
+                                        Principal principal) {
+        try {
+            if (principal == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("인증된 사용자만 글을 등록할 수 있습니다.");
+            }
 
-    @PostMapping
-    //@RequestBody: 클라이언트가 보낸 JSON 데이터를 우리가 지정한 DTO 클래스에 자동으로 매핑
-    public ResponseEntity<ArticleResponse> addArticle(@RequestBody AddArticleRequest request,
-                                                      Principal principal){
-        // Principal에서 이름을 로그로 출력
-        String userName = principal.getName();
-        log.info("Logged in user: {}", userName);  // 이메일 주소 반환
+            String userName = principal.getName();
+            log.info("Logged in user: {}", userName);
 
-        // Article 저장 로직
-        Article savedArticle = blogService.save(request, userName);
+            // 요청 디버깅 로그
+            log.info("제목: {}", request.getTitle());
+            log.info("내용: {}", request.getContent());
+            if (request.getImageFiles() != null) {
+                log.info("이미지 개수: {}", request.getImageFiles().size());
+                for (MultipartFile file : request.getImageFiles()) {
+                    log.info("파일명: {}", file.getOriginalFilename());
+                }
+            }
 
-        // Response 반환
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ArticleResponse(savedArticle));
+            Article savedArticle = blogService.save(request, userName);
+            return ResponseEntity.status(HttpStatus.CREATED).body(new ArticleResponse(savedArticle));
+        } catch (Exception e) {
+            log.error("게시글 등록 중 오류 발생", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("글 등록 중 오류가 발생했습니다: " + e.getMessage());
+        }
     }
 
+
+    /**
+     * 게시글 전체 조회
+     */
     @GetMapping
-    public ResponseEntity<List<ArticleResponse>> findAllArticles(){
+    public ResponseEntity<List<ArticleResponse>> findAllArticles() {
         List<Article> articles = blogService.findAll();
         List<ArticleResponse> articleResponse = articles.stream()
-                .map(ArticleResponse::new)  // Article을 ArticleResponse로 변환
+                .map(ArticleResponse::new)
                 .toList();
         return ResponseEntity.ok().body(articleResponse);
     }
 
+    /**
+     * 게시글 단건 조회
+     */
     @GetMapping("/{id}")
-    public ResponseEntity<ArticleResponse> findArticle(@PathVariable("id") Long id){
+    public ResponseEntity<ArticleResponse> findArticle(@PathVariable("id") Long id) {
         Article article = blogService.findById(id);
-
         return ResponseEntity.ok().body(new ArticleResponse(article));
     }
 
-    @PutMapping("/{id}")
+    /**
+     * 게시글 수정 - 이미지 포함 (multipart/form-data)
+     */
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
     public ResponseEntity<ArticleResponse> updateArticle(@PathVariable("id") long id,
-                                                         @RequestBody UpdateArticleRequest request){
+                                                         @ModelAttribute UpdateArticleRequest request) {
         Article updatedArticle = blogService.update(id, request);
         return ResponseEntity.ok().body(new ArticleResponse(updatedArticle));
     }
 
-    @PatchMapping("/{id}")
+    /**
+     * 게시글 부분 수정 (patch) - 이미지 포함 (선택적) (multipart/form-data)
+     */
+    @PatchMapping(value = "/{id}", consumes = "multipart/form-data")
     public ResponseEntity<ArticleResponse> patchArticle(@PathVariable("id") long id,
-                                                        @RequestBody UpdateArticleRequest request) {
+                                                        @ModelAttribute UpdateArticleRequest request) {
         Article updatedArticle = blogService.patch(id, request);
         return ResponseEntity.ok().body(new ArticleResponse(updatedArticle));
     }
 
-
+    /**
+     * 게시글 삭제
+     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteArticle(@PathVariable("id") Long id){
+    public ResponseEntity<Void> deleteArticle(@PathVariable("id") Long id) {
         blogService.delete(id);
         return ResponseEntity.ok().build();
     }
-
 }

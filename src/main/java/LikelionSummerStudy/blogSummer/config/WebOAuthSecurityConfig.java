@@ -32,9 +32,10 @@ public class WebOAuthSecurityConfig {
     @Bean
     public WebSecurityCustomizer configure(){
         return (web) -> web.ignoring()
-                .requestMatchers(toH2Console()) // H2 콘솔
-                .requestMatchers("/img/**", "/css/**", "/js/**"); // 정적 자원
+                .requestMatchers(toH2Console())
+                .requestMatchers("/img/**", "/css/**", "/js/**", "/images/**"); // ✅ /images/** 추가
     }
+
 
 
     @Bean
